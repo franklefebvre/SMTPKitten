@@ -21,7 +21,7 @@ extension Mail {
 
         internal enum _Content: Sendable {
             case single(Block)
-            case multipart(boundary: String, blocks: [Block])
+            case multipart(related: Bool, boundary: String, blocks: [Block])
         }
 
         internal let _content: _Content
@@ -31,7 +31,7 @@ extension Mail {
             switch _content {
             case .single(let block):
                 return [block]
-            case .multipart(_, let blocks):
+            case .multipart(_, _, let blocks):
                 return blocks
             }
         }
@@ -42,17 +42,21 @@ extension Mail {
 
         internal static func multipart(
             _ blocks: [Block],
-            boundary: String = UUID().uuidString
+            boundary: String = UUID().uuidString,
+            related forceRelated: Bool? = nil
         ) -> Content {
-            return Content(_content: .multipart(boundary: boundary, blocks: blocks))
+            let related = forceRelated ?? blocks.hasInlineImage()
+            return Content(_content: .multipart(related: related, boundary: boundary, blocks: blocks))
         }
 
         public static func multipart(
             _ content: [Content],
-            boundary: String = UUID().uuidString
+            boundary: String = UUID().uuidString,
+            related forceRelated: Bool? = nil
         ) -> Content {
             let blocks = content.flatMap(\.blocks)
-            return Content(_content: .multipart(boundary: boundary, blocks: blocks))
+            let related = forceRelated ?? blocks.hasInlineImage()
+            return Content(_content: .multipart(related: related, boundary: boundary, blocks: blocks))
         }
 
         public static func plain(_ text: String) -> Content {
@@ -68,7 +72,7 @@ extension Mail {
         }
 
         public static func alternative(_ blocks: [Content]) -> Content {
-            return .multipart(blocks.flatMap(\.blocks))
+            return .multipart(blocks.flatMap(\.blocks), related: false)
         }
     }
 }
@@ -112,5 +116,16 @@ extension Mail.Content {
                 contentId: contentId
             )
         }
+    }
+}
+
+extension Array where Element == Mail.Content.Block {
+    func hasInlineImage() -> Bool {
+        first {
+            guard case .image(let image) = $0 else {
+                return false
+            }
+            return image.contentDisposition.disposition == .inline
+        } != nil
     }
 }

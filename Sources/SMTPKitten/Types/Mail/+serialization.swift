@@ -86,9 +86,9 @@ extension Mail.Content {
         switch _content {
         case .single(let block):
             return block.headers
-        case .multipart(boundary: let boundary, blocks: _):
+        case .multipart(related: let related, boundary: let boundary, blocks: _):
             return [
-                "Content-Type": "multipart/mixed; boundary=\(boundary)",
+                "Content-Type": "multipart/\(related ? "related" : "mixed"); boundary=\(boundary)",
             ]
         }
     }
@@ -96,7 +96,7 @@ extension Mail.Content {
     @discardableResult
     internal func writePayload(into buffer: inout ByteBuffer) throws -> Int {
         switch _content {
-        case .multipart(boundary: let boundary, blocks: let blocks):
+        case .multipart(related: _, boundary: let boundary, blocks: let blocks):
             var written = 0
             for block in blocks {
                 let headers = block.headers.map { "\($0): \($1)" }.joined(separator: "\r\n")

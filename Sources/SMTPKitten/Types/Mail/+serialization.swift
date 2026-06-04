@@ -18,27 +18,31 @@ extension Mail.Content.Block {
                 "Content-Type": "multipart/alternative; boundary=\"\(boundary)\"",
             ]
         case .image(let image):
+            var contentType = image.mime
             var disposition = image.contentDisposition.disposition.rawValue
 
             if let filename = image.filename {
+                contentType += "; name=\"\(filename)\""
                 disposition += "; filename=\"\(filename)\""
             }
 
             return [
-                "Content-Type": image.mime,
+                "Content-Type": contentType,
                 "Content-Disposition": disposition,
                 "Content-ID": image.contentId.id,
                 "Content-Transfer-Encoding": "base64",
             ]
         case .attachment(let attachment):
+            var contentType = attachment.mime
             var disposition = attachment.contentDisposition.disposition.rawValue
 
             if let filename = attachment.filename {
+                contentType += "; name=\"\(filename)\""
                 disposition += "; filename=\"\(filename)\""
             }
 
             return [
-                "Content-Type": attachment.mime,
+                "Content-Type": contentType,
                 "Content-Disposition": disposition,
                 "Content-Transfer-Encoding": "base64",
             ]
@@ -110,7 +114,7 @@ extension Mail.Content {
                 written += try block.writePayload(into: &buffer)
                 written += buffer.writeString("\n")
             }
-            
+
             written += buffer.writeString("""
                 --\(boundary)--\r
                 \r

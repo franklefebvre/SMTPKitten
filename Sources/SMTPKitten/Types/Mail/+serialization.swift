@@ -110,6 +110,12 @@ extension Mail.Content {
                 written += try block.writePayload(into: &buffer)
                 written += buffer.writeString("\n")
             }
+            
+            written += buffer.writeString("""
+                --\(boundary)--\r
+                \r
+                
+                """)
 
             return written
         case .single(let block):
